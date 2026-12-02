@@ -1,5 +1,5 @@
+import math
 from dataclasses import field
-
 import flet as ft
 
 
@@ -26,6 +26,13 @@ class ExtraActionButton(CalcButton):
     color: ft.Colors = ft.Colors.BLACK
 
 
+# 追加：科学計算ボタン用のスタイル
+@ft.control
+class SciButton(CalcButton):
+    bgcolor: ft.Colors = ft.Colors.WHITE_12
+    color: ft.Colors = ft.Colors.WHITE
+
+
 @ft.control
 class CalculatorApp(ft.Container):
     def init(self):
@@ -35,13 +42,42 @@ class CalculatorApp(ft.Container):
         self.border_radius = ft.BorderRadius.all(20)
         self.padding = 20
         self.result = ft.Text(value="0", color=ft.Colors.WHITE, size=20)
+        self.sci_mode = False  # 追加：科学計算モードのON/OFF状態
+
+        # 追加：科学計算ボタンの行（最初は非表示 visible=False）
+        self.sci_row1 = ft.Row(
+            visible=False,
+            controls=[
+                SciButton(content="sin", on_click=self.button_clicked),
+                SciButton(content="cos", on_click=self.button_clicked),
+                SciButton(content="tan", on_click=self.button_clicked),
+            ],
+        )
+        self.sci_row2 = ft.Row(
+            visible=False,
+            controls=[
+                SciButton(content="log", on_click=self.button_clicked),
+                SciButton(content="√", on_click=self.button_clicked),
+                SciButton(content="x²", on_click=self.button_clicked),
+            ],
+        )
 
         self.content = ft.Column(
             controls=[
                 ft.Row(
-                    controls=[self.result],
-                    alignment=ft.MainAxisAlignment.END,
+                    controls=[
+                        # 追加：モード切替ボタン
+                        ft.TextButton(
+                            content="Sci",
+                            on_click=self.toggle_sci_mode,
+                            style=ft.ButtonStyle(color=ft.Colors.ORANGE),
+                        ),
+                        self.result,
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
+                self.sci_row1,  # 追加
+                self.sci_row2,  # 追加
                 ft.Row(
                     controls=[
                         ExtraActionButton(content="AC", on_click=self.button_clicked),
@@ -85,6 +121,13 @@ class CalculatorApp(ft.Container):
                 ),
             ]
         )
+
+    # 追加：科学計算モードの表示・非表示を切り替えるメソッド
+    def toggle_sci_mode(self, e):
+        self.sci_mode = not self.sci_mode
+        self.sci_row1.visible = self.sci_mode
+        self.sci_row2.visible = self.sci_mode
+        self.update()
 
     def button_clicked(self, e):
         data = e.control.content
@@ -130,6 +173,28 @@ class CalculatorApp(ft.Container):
                     self.format_number(abs(float(self.result.value)))
                 )
 
+        # 追加：科学計算ボタンの処理（度数法で三角関数を計算）
+        elif data in ("sin", "cos", "tan", "log", "√", "x²"):
+            val = float(self.result.value)
+            if data == "sin":
+                res = math.sin(math.radians(val))
+            elif data == "cos":
+                res = math.cos(math.radians(val))
+            elif data == "tan":
+                res = math.tan(math.radians(val))
+            elif data == "log":
+                res = math.log10(val) if val > 0 else "Error"
+            elif data == "√":
+                res = math.sqrt(val) if val >= 0 else "Error"
+            elif data == "x²":
+                res = val ** 2
+
+            if res == "Error":
+                self.result.value = "Error"
+            else:
+                self.result.value = str(self.format_number(round(res, 8)))
+            self.new_operand = True
+
         self.update()
 
     def format_number(self, num):
@@ -162,10 +227,7 @@ class CalculatorApp(ft.Container):
 
 def main(page: ft.Page):
     page.title = "Appleの電卓のパクリ"
-    # create application instance
     calc = CalculatorApp()
-
-    # add application's root control to the page
     page.add(calc)
 
 
